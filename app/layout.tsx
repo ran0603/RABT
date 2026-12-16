@@ -13,8 +13,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'RABT | رَبْط — Hifz Early-Warning Retention Engine',
-  description: 'A quiet, precise instrument for detecting forgetting and silent erosion in Qur’an memorization (Hifz).',
+  title: 'Rabt | رَبْط — Keep your hifz firm',
+  description: 'A calm place to track what you have memorized and what needs revising today.',
   applicationName: 'RABT',
   manifest: '/manifest.json',
   appleWebApp: {
@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-white text-ink antialiased selection:bg-teal-light selection:text-teal-forest">
+      <body className="bg-paper text-ink antialiased selection:bg-teal-light selection:text-teal-forest">
         <ServiceWorkerRegister />
         {children}
         <PWAInstallPrompt />

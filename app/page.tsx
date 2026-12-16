@@ -1,394 +1,223 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { globalStore } from '../lib/store';
-import {
-  calculateRetentionStates,
-  getTopStaleContiguousClusters,
-  calculateIndependentStreaks,
-  getJuzMacroMetadata,
-  generateDailyRevisionQueue
-} from '../lib/retention-engine';
-import { PageRetentionState, SessionType, Profile, MushafLayout } from '../lib/types';
-import { getJuzBounds, getTotalPages } from '../lib/quran-meta';
 import { getLocalUser, setLocalUser } from '../lib/supabase-client';
-import { Header } from '../components/Header';
-import { ActivityStreaks } from '../components/ActivityStreaks';
-import { ActivityHeatmap } from '../components/ActivityHeatmap';
-import { ContiguityChips } from '../components/ContiguityChips';
-import { JuzMacroStrip } from '../components/JuzMacroStrip';
-import { PageCanvasGrid } from '../components/PageCanvasGrid';
-import { StagingTray } from '../components/StagingTray';
-import { PageInspectorModal } from '../components/PageInspectorModal';
-import { LogSessionDrawer } from '../components/LogSessionDrawer';
-import { LegendDrawer } from '../components/LegendDrawer';
-import { OnboardingModal } from '../components/OnboardingModal';
+import { useRabtData } from '../lib/use-rabt';
+import { computeTodayPlan, nextPageToMemorize, pagesRevisedToday } from '../lib/hifz-view';
 import { WelcomeAuthScreen } from '../components/WelcomeAuthScreen';
-import { EmailVerificationAlert } from '../components/EmailVerificationAlert';
-import { TeacherShareModal } from '../components/TeacherShareModal';
-import { ActivityLogsModal } from '../components/ActivityLogsModal';
-import { BookOpen } from 'lucide-react';
+import { Onboarding } from '../components/Onboarding';
+import { TabBar, Tab } from '../components/TabBar';
+import { Toast } from '../components/ui';
+import { TodayScreen } from '../components/screens/TodayScreen';
+import { QuranScreen, JuzScreen } from '../components/screens/QuranScreens';
+import { JournalScreen } from '../components/screens/JournalScreen';
+import { MeScreen } from '../components/screens/MeScreen';
+import { LogDraft, LogSheet } from '../components/sheets/LogSheet';
+import { ColorsSheet, PageSheet, RestoreSheet, ShareSheet, WipeSheet } from '../components/sheets/InfoSheets';
+
+const TABS: Tab[] = ['today', 'quran', 'journal', 'me'];
+
+/** Reads "#quran/12" style hashes so tabs survive a reload and the back button works. */
+function readHash(): { tab: Tab; juz: number | null } {
+  if (typeof window === 'undefined') return { tab: 'today', juz: null };
+  const [t, j] = window.location.hash.replace(/^#/, '').split('/');
+  const tab = (TABS as string[]).includes(t) ? (t as Tab) : 'today';
+  const juz = tab === 'quran' && j && /^\d+$/.test(j) ? Number(j) : null;
+  return { tab, juz };
+}
 
 export default function Home() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const data = useRabtData();
+  const { profile, retentionMap, sessions, sessionPages, sessionPagesById, streaks, totalMemorized } = data;
 
-  const [storeState, setStoreState] = useState({
-    memorized: globalStore.getMemorizedPages(),
-    sessions: globalStore.getSessions(),
-    sessionPages: globalStore.getSessionPages(),
-    profile: globalStore.getProfile()
-  });
+  const [tab, setTab] = useState<Tab>('today');
+  const [juz, setJuz] = useState<number | null>(null);
+  const [logDraft, setLogDraft] = useState<LogDraft | null>(null);
+  const [pageOpen, setPageOpen] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<'colors' | 'share' | 'restore' | 'wipe' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // UI state
-  const [selectedJuz, setSelectedJuz] = useState<number | null>(1);
-  const [selectedPageNumbers, setSelectedPageNumbers] = useState<Set<number>>(new Set());
-  const [stumbledStagingPages, setStumbledStagingPages] = useState<Set<number>>(new Set());
-  const [inspectedPage, setInspectedPage] = useState<PageRetentionState | null>(null);
-  const [isLegendOpen, setIsLegendOpen] = useState(false);
-  const [isLogDrawerOpen, setIsLogDrawerOpen] = useState(false);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [isActivityLogsOpen, setIsActivityLogsOpen] = useState(false);
-  const [logInitialType, setLogInitialType] = useState<SessionType>('revise');
-
-  // Check auth state on mount and trigger remote sync across devices
+  // Auth check on mount, then pull this account's data from the server when it is configured.
   useEffect(() => {
     const user = getLocalUser();
-    const isAuth = Boolean(user);
-    setIsAuthenticated(isAuth);
-
-    if (isAuth && user && user.id) {
-      globalStore.syncWithRemoteUser(user.id).then(() => {
-        setStoreState({
-          memorized: globalStore.getMemorizedPages(),
-          sessions: globalStore.getSessions(),
-          sessionPages: globalStore.getSessionPages(),
-          profile: globalStore.getProfile()
-        });
-      });
-    }
+    setIsAuthenticated(Boolean(user));
+    if (user?.id) globalStore.syncWithRemoteUser(user.id).then(() => data.refresh());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Subscribe to store updates
   useEffect(() => {
-    const unsubscribe = globalStore.subscribe(() => {
-      setStoreState({
-        memorized: globalStore.getMemorizedPages(),
-        sessions: globalStore.getSessions(),
-        sessionPages: globalStore.getSessionPages(),
-        profile: globalStore.getProfile()
-      });
-    });
-    return () => {
-      unsubscribe();
+    const apply = () => {
+      const h = readHash();
+      setTab(h.tab);
+      setJuz(h.juz);
     };
+    apply();
+    window.addEventListener('hashchange', apply);
+    return () => window.removeEventListener('hashchange', apply);
   }, []);
 
-  const activeProfile = storeState.profile;
-  const totalPages = getTotalPages(activeProfile.mushaf_layout);
-  const juzBounds = getJuzBounds(activeProfile.mushaf_layout);
-
-  // Compute 2D Wear & Decay Retention Heatmap dynamically
-  const retentionMap = useMemo(() => {
-    return calculateRetentionStates(
-      storeState.memorized,
-      storeState.sessions,
-      storeState.sessionPages,
-      activeProfile
-    );
-  }, [storeState, activeProfile]);
-
-  // Compute 3 Independent Activity Streaks
-  const streaks = useMemo(() => {
-    return calculateIndependentStreaks(storeState.sessions, activeProfile);
-  }, [storeState.sessions, activeProfile]);
-
-  // Compute 30 Juz Macro Strip Metadata
-  const juzMacroList = useMemo(() => {
-    return getJuzMacroMetadata(retentionMap, activeProfile);
-  }, [retentionMap, activeProfile]);
-
-  // Compute Top 3 Stalest Contiguous Clusters
-  const topStaleClusters = useMemo(() => {
-    return getTopStaleContiguousClusters(retentionMap, activeProfile);
-  }, [retentionMap, activeProfile]);
-
-  // Compute Automated Daily Revision Queue Target
-  const dailyQueue = useMemo(() => {
-    return generateDailyRevisionQueue(retentionMap, activeProfile);
-  }, [retentionMap, activeProfile]);
-
-  // Total memorized count
-  const totalMemorizedCount = useMemo(() => {
-    let count = 0;
-    retentionMap.forEach(p => {
-      if (p.isMemorized) count++;
-    });
-    return count;
-  }, [retentionMap]);
-
-  // Filter pages for current canvas view
-  const displayedPages = useMemo(() => {
-    const pageList: PageRetentionState[] = [];
-    if (selectedJuz === null) {
-      for (let p = 1; p <= totalPages; p++) {
-        const state = retentionMap.get(p);
-        if (state) pageList.push(state);
-      }
-    } else {
-      const bound = juzBounds.find(j => j.juzNumber === selectedJuz);
-      if (bound) {
-        for (let p = bound.startPage; p <= bound.endPage; p++) {
-          const state = retentionMap.get(p);
-          if (state) pageList.push(state);
-        }
-      }
+  const go = useCallback((next: Tab, nextJuz: number | null = null) => {
+    const hash = next === 'today' ? '' : nextJuz ? `#${next}/${nextJuz}` : `#${next}`;
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', hash || window.location.pathname);
     }
-    return pageList;
-  }, [selectedJuz, retentionMap, totalPages, juzBounds]);
+    setTab(next);
+    setJuz(nextJuz);
+    window.scrollTo({ top: 0 });
+  }, []);
 
-  // Handlers
-  const handleSelectPages = (pages: number[]) => {
-    setSelectedPageNumbers(new Set(pages));
-  };
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2800);
+  }, []);
 
-  const handleClearSelection = () => {
-    setSelectedPageNumbers(new Set());
-    setStumbledStagingPages(new Set());
-  };
+  const target = profile.default_daily_revision_pages || 5;
+  const revisedToday = useMemo(() => pagesRevisedToday(sessions, sessionPages, profile), [sessions, sessionPages, profile]);
+  const plan = useMemo(
+    () => computeTodayPlan(retentionMap, profile, Math.max(1, target - revisedToday)),
+    [retentionMap, profile, target, revisedToday]
+  );
+  const nextPage = useMemo(
+    () => nextPageToMemorize(retentionMap, sessions, sessionPagesById, profile),
+    [retentionMap, sessions, sessionPagesById, profile]
+  );
 
-  const handleToggleStumbleStaging = (pageNum: number) => {
-    const nextStumbled = new Set(stumbledStagingPages);
-    if (nextStumbled.has(pageNum)) {
-      nextStumbled.delete(pageNum);
-    } else {
-      nextStumbled.add(pageNum);
-    }
-    setStumbledStagingPages(nextStumbled);
+  const name = profile.full_name || getLocalUser()?.fullName || 'friend';
 
-    if (!selectedPageNumbers.has(pageNum)) {
-      const nextSet = new Set(selectedPageNumbers);
-      nextSet.add(pageNum);
-      setSelectedPageNumbers(nextSet);
-    }
-  };
-
-  const handleToggleStumbleForSelected = () => {
-    const anyStumbled = Array.from(selectedPageNumbers).some(p => stumbledStagingPages.has(p));
-    const nextStumbled = new Set(stumbledStagingPages);
-
-    if (anyStumbled) {
-      selectedPageNumbers.forEach(p => nextStumbled.delete(p));
-    } else {
-      selectedPageNumbers.forEach(p => nextStumbled.add(p));
-    }
-    setStumbledStagingPages(nextStumbled);
-  };
-
-  const handleSelectCluster = (clusterPages: number[]) => {
-    if (clusterPages.length > 0) {
-      const firstPage = clusterPages[0];
-      const juzNum = juzBounds.find(j => firstPage >= j.startPage && firstPage <= j.endPage)?.juzNumber;
-      if (juzNum) {
-        setSelectedJuz(juzNum);
-      }
-    }
-    setSelectedPageNumbers(new Set(clusterPages));
-  };
-
-  const handleOpenLogModal = (type: SessionType = 'revise') => {
-    setLogInitialType(type);
-    setIsLogDrawerOpen(true);
-  };
-
-  const handleSubmitSession = async (
-    type: SessionType,
-    pageNumbers: number[],
-    stumbledPagesList: number[],
-    notes: string
-  ) => {
-    await globalStore.logSession(type, pageNumbers, stumbledPagesList, notes);
-    setSelectedPageNumbers(new Set());
-    setStumbledStagingPages(new Set());
-  };
-
-  const handleToggleMemorizedPage = (pageNum: number, currentMem: boolean) => {
-    globalStore.toggleMemorizedPages([pageNum], !currentMem);
-    if (inspectedPage && inspectedPage.pageNumber === pageNum) {
-      const updated = retentionMap.get(pageNum);
-      if (updated) setInspectedPage(updated);
-    }
-  };
-
-  const handleCompleteOnboarding = (onboardingData: {
-    mushaf_layout: MushafLayout;
-    default_daily_revision_pages: number;
-    stale_warning_days: number;
-  }) => {
-    globalStore.updateProfile({
-      ...onboardingData,
-      has_confirmed_onboarding: true
-    });
-  };
-
-  const handleSignOut = () => {
-    setLocalUser(null);
-    setIsAuthenticated(false);
-  };
-
-  // If loading auth state, show minimal loader
   if (isAuthenticated === null) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="w-8 h-8 rounded-lg bg-teal-deep flex items-center justify-center text-white animate-pulse">
-          <span className="font-arabic text-lg font-bold">ر</span>
-        </div>
+      <div className="min-h-screen bg-paper flex items-center justify-center">
+        <span className="w-14 h-14 rounded-[18px] bg-brand text-white flex items-center justify-center font-arabic text-xl animate-pulse">
+          رَبْط
+        </span>
       </div>
     );
   }
 
-  // Guest User Auth Wall — If unauthenticated, present Welcome & Sign In / Sign Up Screen
   if (!isAuthenticated) {
     return <WelcomeAuthScreen onAuthenticated={() => setIsAuthenticated(true)} />;
   }
 
-  return (
-    <main className="min-h-screen bg-white pb-32">
-      {/* Header (Clean, authenticated dashboard view) */}
-      <Header
-        onOpenLegend={() => setIsLegendOpen(true)}
-        onOpenLogDrawer={() => handleOpenLogModal('revise')}
-        onOpenActivityLogs={() => setIsActivityLogsOpen(true)}
-        // onOpenShareModal={() => setIsShareModalOpen(true)}
-        totalMemorized={totalMemorizedCount}
-      />
-
-      {/* Unverified Email Cross-Device Sync Warning Banner */}
-      <EmailVerificationAlert />
-
-      {/* 3 Independent Streaks Strip (Sunday start, Today/Yesterday forgiveness with day cutoff hour) */}
-      <ActivityStreaks streaks={streaks} />
-
-      {/* Activity Heatmap (Last 365 Days) */}
-      <ActivityHeatmap
-        sessions={storeState.sessions}
-        sessionPages={storeState.sessionPages}
-        profile={activeProfile}
-        onOpenActivityLogs={() => setIsActivityLogsOpen(true)}
-      />
-
-      {/* Natural Contiguity Engine Quick-Fill Chips */}
-      <ContiguityChips
-        clusters={topStaleClusters}
-        onSelectCluster={handleSelectCluster}
-      />
-
-      {/* 30 Juz Macro Strip */}
-      <JuzMacroStrip
-        juzList={juzMacroList}
-        selectedJuz={selectedJuz}
-        onSelectJuz={setSelectedJuz}
-      />
-
-      {/* Active Canvas Micro View */}
-      <section className="max-w-4xl lg:max-w-6xl 2xl:max-w-7xl 3xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4">
-        {/* Canvas Header Controls */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-teal-deep" />
-            <h2 className="text-sm font-bold text-ink">
-              {selectedJuz === null
-                ? `Active Canvas — All ${totalPages} Pages (${activeProfile.mushaf_layout === 'indopak_848' ? 'Indo-Pak 848' : 'Madinah 604'})`
-                : `Juz ${selectedJuz} Micro Canvas (pp. ${
-                    juzBounds.find(j => j.juzNumber === selectedJuz)?.startPage
-                  }–${juzBounds.find(j => j.juzNumber === selectedJuz)?.endPage})`}
-            </h2>
-          </div>
-
-          <span className="text-xs text-slate font-medium hidden sm:inline">
-            Scrub drag to select range • Double-tap to flag stumble
-          </span>
-        </div>
-
-        {/* 5-Column Grid Page Canvas */}
-        <PageCanvasGrid
-          pages={displayedPages}
-          selectedPageNumbers={selectedPageNumbers}
-          stumbledStagingPages={stumbledStagingPages}
-          onSelectPages={handleSelectPages}
-          onInspectPage={setInspectedPage}
-          onToggleStumbleStaging={handleToggleStumbleStaging}
+  if (profile.has_confirmed_onboarding !== true) {
+    return (
+      <>
+        <Onboarding
+          profile={profile}
+          onDone={msg => {
+            go('today');
+            showToast(msg);
+          }}
         />
-      </section>
+        <Toast message={toast} />
+      </>
+    );
+  }
 
-      {/* Staging Tray & Fast Action Bar */}
-      <StagingTray
-        selectedPages={Array.from(selectedPageNumbers)}
-        stumbledStagingPages={stumbledStagingPages}
-        totalPages={totalPages}
-        onSelectPages={handleSelectPages}
-        onClearSelection={handleClearSelection}
-        onToggleStumbleForSelected={handleToggleStumbleForSelected}
-        onSubmitSession={handleSubmitSession}
-      />
+  const openLog = (d: LogDraft) => {
+    setPageOpen(null);
+    setLogDraft(d);
+  };
 
-      {/* Page Heuristic Inspector Modal */}
-      <PageInspectorModal
-        page={inspectedPage}
-        onClose={() => setInspectedPage(null)}
-        onToggleMemorized={handleToggleMemorizedPage}
-        onToggleStumble={(pageNum) => {
-          handleToggleStumbleStaging(pageNum);
-          if (inspectedPage) {
-            setInspectedPage({
-              ...inspectedPage,
-              stumbled: !inspectedPage.stumbled
-            });
-          }
+  return (
+    <div className="min-h-screen bg-paper">
+      <main className="w-full max-w-lg mx-auto pb-[110px]">
+        {tab === 'today' && (
+          <TodayScreen
+            data={data}
+            name={name}
+            plan={plan}
+            revisedToday={revisedToday}
+            target={target}
+            nextPage={nextPage}
+            onStartPlan={() => plan && openLog({ type: 'revise', step: 3, pages: plan.pages, title: plan.title })}
+            onLogBlank={() => openLog({ type: 'revise', step: 1, pages: [] })}
+            onRevise={(pages, title) => openLog({ type: 'revise', step: 3, pages, title })}
+            onMemorize={() => openLog({ type: 'memorize', step: 2, pages: nextPage ? [nextPage] : [] })}
+            onGoQuran={() => go('quran')}
+          />
+        )}
+        {tab === 'quran' && juz === null && (
+          <QuranScreen data={data} onOpenJuz={j => go('quran', j)} onOpenColors={() => setSheet('colors')} />
+        )}
+        {tab === 'quran' && juz !== null && (
+          <JuzScreen
+            key={juz}
+            data={data}
+            juz={juz}
+            onBack={() => go('quran')}
+            onOpenPage={setPageOpen}
+            onLogSelection={pages => openLog({ type: 'revise', step: 1, pages })}
+            onToast={showToast}
+          />
+        )}
+        {tab === 'journal' && <JournalScreen data={data} onShare={() => setSheet('share')} onToast={showToast} />}
+        {tab === 'me' && (
+          <MeScreen
+            data={data}
+            onOpenColors={() => setSheet('colors')}
+            onOpenRestore={() => setSheet('restore')}
+            onOpenWipe={() => setSheet('wipe')}
+            onSignOut={() => {
+              setLocalUser(null);
+              setIsAuthenticated(false);
+              go('today');
+            }}
+            onToast={showToast}
+          />
+        )}
+      </main>
+
+      <TabBar tab={tab} onTab={t => go(t)} onLog={() => openLog({ type: 'revise', step: 1, pages: [] })} />
+
+      <LogSheet
+        draft={logDraft}
+        profile={profile}
+        plan={plan}
+        nextPage={nextPage}
+        onClose={() => setLogDraft(null)}
+        onSaved={msg => {
+          setLogDraft(null);
+          showToast(msg);
         }}
       />
-
-      {/* Session Logger Drawer */}
-      <LogSessionDrawer
-        isOpen={isLogDrawerOpen}
-        initialType={logInitialType}
-        selectedPages={Array.from(selectedPageNumbers)}
-        stumbledPages={stumbledStagingPages}
-        totalPages={totalPages}
-        onClose={() => setIsLogDrawerOpen(false)}
-        onSubmitSession={handleSubmitSession}
+      <PageSheet
+        page={pageOpen !== null ? retentionMap.get(pageOpen) ?? null : null}
+        profile={profile}
+        onClose={() => setPageOpen(null)}
+        onLogRevision={p => openLog({ type: 'revise', step: 3, pages: [p] })}
+        onToast={showToast}
       />
-
-      {/* Teacher / Circle Share Modal */}
-      <TeacherShareModal
-        isOpen={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
-        profile={activeProfile}
-        totalMemorized={totalMemorizedCount}
+      <ColorsSheet open={sheet === 'colors'} profile={profile} onClose={() => setSheet(null)} />
+      <ShareSheet
+        open={sheet === 'share'}
+        profile={profile}
+        name={name}
+        totalMemorized={totalMemorized}
         streaks={streaks}
+        onClose={() => setSheet(null)}
       />
-
-      {/* Heuristics & Legend Drawer */}
-      <LegendDrawer
-        isOpen={isLegendOpen}
-        onClose={() => setIsLegendOpen(false)}
-      />
-
-      {/* Activity Logs & History Viewer Modal */}
-      <ActivityLogsModal
-        isOpen={isActivityLogsOpen}
-        onClose={() => setIsActivityLogsOpen(false)}
-        sessions={storeState.sessions}
-        sessionPages={storeState.sessionPages}
-        onDeleteSession={async (sessionId) => {
-          await globalStore.deleteSession(sessionId);
+      <RestoreSheet
+        open={sheet === 'restore'}
+        onClose={() => setSheet(null)}
+        onDone={msg => {
+          setSheet(null);
+          showToast(msg);
         }}
       />
-
-      {/* First-Time Profile Onboarding Setup Modal */}
-      <OnboardingModal
-        isOpen={activeProfile.has_confirmed_onboarding !== true}
-        onComplete={handleCompleteOnboarding}
+      <WipeSheet
+        open={sheet === 'wipe'}
+        onClose={() => setSheet(null)}
+        onDone={msg => {
+          setSheet(null);
+          go('today');
+          showToast(msg);
+        }}
       />
-    </main>
+      <Toast message={toast} />
+    </div>
   );
 }

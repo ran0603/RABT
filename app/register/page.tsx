@@ -6,5 +6,5 @@ import { WelcomeAuthScreen } from '../../components/WelcomeAuthScreen';
 
 export default function RegisterPage() {
   const router = useRouter();
-  return <WelcomeAuthScreen onAuthenticated={() => router.push('/')} />;
+  return <WelcomeAuthScreen initialMode="register" onAuthenticated={() => router.push('/')} />;
 }

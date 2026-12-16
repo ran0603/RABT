@@ -6,8 +6,8 @@
 
 
 :root {
-  --background: #FFFFFF;
-  --foreground: #202625;
+  --background: #F8F5EF;
+  --foreground: #1E2B29;
 }
 
 body {
@@ -29,7 +29,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #F7F8F7;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -39,4 +39,25 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #697370;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes rabt-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-sheet-up {
+  animation: rabt-sheet-up 180ms ease-out;
 }
