@@ -2,23 +2,19 @@ import {
   PageRetentionState,
   MasteryLevel,
   DecayLevel,
-  ContiguousCluster,
   ActivityStreak,
   SessionType,
   StudySession,
   SessionPage,
   MemorizedPage,
-  JuzMeta,
   Profile,
   DailyQueueRecommendation
 } from './types';
 import {
   getTotalPages,
-  getJuzBounds,
   getSurahForPage,
   getJuzForPage,
-  getRubForPage,
-  getNaturalQuranChunks
+  getRubForPage
 } from './quran-meta';
 
 /**
@@ -169,58 +165,6 @@ export function calculateRetentionStates(
 }
 
 /**
- * Natural Contiguity Suggestion Engine.
- */
-export function getTopStaleContiguousClusters(
-  retentionMap: Map<number, PageRetentionState>,
-  profile: Profile
-): ContiguousCluster[] {
-  const chunks = getNaturalQuranChunks(profile.mushaf_layout);
-  const clusters: ContiguousCluster[] = [];
-
-  chunks.forEach(chunk => {
-    const memorizedInChunk = chunk.pages.filter(p => retentionMap.get(p)?.isMemorized);
-
-    if (memorizedInChunk.length === 0) return;
-
-    let totalStalenessDays = 0;
-    let stumbledCount = 0;
-
-    memorizedInChunk.forEach(p => {
-      const state = retentionMap.get(p);
-      const days = state?.daysSinceTouch ?? profile.stale_critical_days ?? 28;
-      totalStalenessDays += days;
-      if (state?.stumbled) {
-        stumbledCount++;
-      }
-    });
-
-    const averageDaysStale = Math.round(totalStalenessDays / memorizedInChunk.length);
-
-    clusters.push({
-      id: chunk.id,
-      type: chunk.type,
-      title: chunk.title,
-      subtitle: chunk.subtitle,
-      startPage: chunk.startPage,
-      endPage: chunk.endPage,
-      averageDaysStale,
-      pages: chunk.pages,
-      stumbledPagesCount: stumbledCount
-    });
-  });
-
-  clusters.sort((a, b) => {
-    if (b.stumbledPagesCount !== a.stumbledPagesCount) {
-      return b.stumbledPagesCount - a.stumbledPagesCount;
-    }
-    return b.averageDaysStale - a.averageDaysStale;
-  });
-
-  return clusters.slice(0, 3);
-}
-
-/**
  * Calculates 3 Independent Activity Streaks with day_cutoff_hour forgiveness.
  */
 export function calculateIndependentStreaks(
@@ -292,56 +236,6 @@ export function calculateIndependentStreaks(
   });
 
   return result as Record<SessionType, ActivityStreak>;
-}
-
-/**
- * Computes Juz macro metadata for 30 Juz strip dynamically.
- */
-export function getJuzMacroMetadata(
-  retentionMap: Map<number, PageRetentionState>,
-  profile: Profile
-): JuzMeta[] {
-  const bounds = getJuzBounds(profile.mushaf_layout);
-  const warningDays = profile.stale_warning_days ?? 14;
-  const criticalDays = profile.stale_critical_days ?? 28;
-
-  return bounds.map(j => {
-    let totalMemorized = 0;
-    let maxStalenessDays = 0;
-    let hasWarningStaleness = false;
-    let hasCriticalStaleness = false;
-    const surahNamesSet = new Set<string>();
-
-    for (let p = j.startPage; p <= j.endPage; p++) {
-      const state = retentionMap.get(p);
-      if (state) {
-        surahNamesSet.add(state.surahName);
-        if (state.isMemorized) {
-          totalMemorized++;
-          const days = state.daysSinceTouch ?? 0;
-          if (days > maxStalenessDays) {
-            maxStalenessDays = days;
-          }
-          if (days >= criticalDays) {
-            hasCriticalStaleness = true;
-          } else if (days >= warningDays) {
-            hasWarningStaleness = true;
-          }
-        }
-      }
-    }
-
-    return {
-      juzNumber: j.juzNumber,
-      startPage: j.startPage,
-      endPage: j.endPage,
-      surahNames: Array.from(surahNamesSet),
-      totalMemorized,
-      maxStalenessDays,
-      hasWarningStaleness,
-      hasCriticalStaleness
-    };
-  });
 }
 
 /**

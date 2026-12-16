@@ -1,12 +1,11 @@
-import { MemorizedPage, StudySession, SessionPage, SessionType, Profile, MushafLayout, RABTExportData } from './types';
+import { MemorizedPage, StudySession, SessionPage, SessionType, Profile, RABTExportData } from './types';
 import {
   supabase,
   isSupabaseConfigured,
   fetchRemoteUserData,
   getLocalUser,
   isValidUUID,
-  DEFAULT_USER_UUID,
-  generateValidUUID
+  DEFAULT_USER_UUID
 } from './supabase-client';
 
 const LOCAL_STORAGE_KEY_MEMORIZED = 'rabt_memorized_pages';
@@ -33,65 +32,6 @@ function getEmptyInitialData() {
     sessions: [] as StudySession[],
     sessionPages: [] as SessionPage[]
   };
-}
-
-export function getSampleSeedData() {
-  const memorizedPages: MemorizedPage[] = [];
-  const sessions: StudySession[] = [];
-  const sessionPages: SessionPage[] = [];
-
-  const now = new Date();
-  const getDaysAgo = (days: number) => {
-    const d = new Date(now);
-    d.setDate(d.getDate() - days);
-    return d.toISOString();
-  };
-
-  const pageRanges = [
-    { start: 1, end: 61, baseTouches: 28, ageDays: 1 },
-    { start: 262, end: 281, baseTouches: 8, ageDays: 34 },
-    { start: 282, end: 301, baseTouches: 14, ageDays: 12 },
-    { start: 562, end: 581, baseTouches: 22, ageDays: 4 },
-    { start: 582, end: 604, baseTouches: 32, ageDays: 0 }
-  ];
-
-  let sessionIdCounter = 1;
-
-  pageRanges.forEach(range => {
-    for (let p = range.start; p <= range.end; p++) {
-      memorizedPages.push({
-        user_id: DEFAULT_USER_UUID,
-        page_number: p,
-        memorized_at: getDaysAgo(120)
-      });
-    }
-
-    for (let i = 0; i < range.baseTouches; i++) {
-      const daysAgo = Math.max(range.ageDays, Math.floor(i * (100 / range.baseTouches)));
-      const sessId = `session-${sessionIdCounter++}`;
-      const sessType: SessionType = i % 4 === 0 ? 'memorize' : i % 3 === 0 ? 'recite' : 'revise';
-
-      sessions.push({
-        id: sessId,
-        user_id: DEFAULT_USER_UUID,
-        type: sessType,
-        logged_at: getDaysAgo(daysAgo),
-        notes: i === 0 ? `Initial Murājaʿah touch for range ${range.start}-${range.end}` : null
-      });
-
-      for (let p = range.start; p <= range.end; p++) {
-        const isStumbled = (p === 272 || p === 274) && i === range.baseTouches - 1;
-
-        sessionPages.push({
-          session_id: sessId,
-          page_number: p,
-          stumbled: isStumbled
-        });
-      }
-    }
-  });
-
-  return { memorizedPages, sessions, sessionPages };
 }
 
 export class RABTStore {
@@ -364,14 +304,6 @@ export class RABTStore {
         console.error('❌ Supabase clearToEmptyData purge error:', err);
       }
     }
-  }
-
-  public loadSampleSeedData() {
-    const seed = getSampleSeedData();
-    this.memorizedPages = seed.memorizedPages;
-    this.sessions = seed.sessions;
-    this.sessionPages = seed.sessionPages;
-    this.saveState();
   }
 
   public async logSession(

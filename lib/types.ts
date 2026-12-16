@@ -53,18 +53,6 @@ export interface PageRetentionState {
   rubNumber: number;
 }
 
-export interface ContiguousCluster {
-  id: string;
-  type: 'surah' | 'rub' | 'juz';
-  title: string;
-  subtitle: string;
-  startPage: number;
-  endPage: number;
-  averageDaysStale: number;
-  pages: number[];
-  stumbledPagesCount: number;
-}
-
 export interface ActivityStreak {
   type: SessionType;
   label: string;
@@ -73,17 +61,6 @@ export interface ActivityStreak {
   isAlive: boolean; // Today or yesterday forgiveness with day cutoff hour
   loggedToday: boolean;
   loggedYesterday: boolean;
-}
-
-export interface JuzMeta {
-  juzNumber: number;
-  startPage: number;
-  endPage: number;
-  surahNames: string[];
-  totalMemorized: number;
-  maxStalenessDays: number;
-  hasWarningStaleness: boolean; // >stale_warning_days
-  hasCriticalStaleness: boolean; // >stale_critical_days
 }
 
 export interface DailyQueueRecommendation {
