@@ -58,9 +58,12 @@ export function calculateRetentionStates(
     memorizedSet.set(m.page_number, m.memorized_at);
   });
 
-  // Collect touch timestamps and stumble states per page
+  // Collect touch timestamps and stumble states per page.
+  // A page counts as stumbled when the most recent session that touched it marked a stumble,
+  // so revising it smoothly afterwards clears the flag.
   const pageTouchesMap = new Map<number, Date[]>();
   const pageStumbledMap = new Map<number, boolean>();
+  const pageLatestTouchMs = new Map<number, number>();
 
   // Sort sessions chronologically
   const sortedSessions = [...sessions].sort(
@@ -78,11 +81,17 @@ export function calculateRetentionStates(
       existing.push(adjustedDate);
       pageTouchesMap.set(sp.page_number, existing);
 
-      if (sp.stumbled) {
-        pageStumbledMap.set(sp.page_number, true);
+      const loggedMs = new Date(session.logged_at).getTime();
+      const latestMs = pageLatestTouchMs.get(sp.page_number);
+      if (latestMs === undefined || loggedMs >= latestMs) {
+        pageLatestTouchMs.set(sp.page_number, loggedMs);
+        pageStumbledMap.set(sp.page_number, Boolean(sp.stumbled));
       }
     }
   });
+
+  // Session pages are not guaranteed to arrive in chronological order (imports, merges, remote sync)
+  pageTouchesMap.forEach(touches => touches.sort((a, b) => a.getTime() - b.getTime()));
 
   const refAdjusted = getAdjustedSessionDate(referenceDate, cutoffHour);
   const refTime = refAdjusted.getTime();

@@ -21,7 +21,45 @@ const config: Config = {
           muted: "#E7A66B",
           light: "#FDF5ED",
         },
-        ink: "#202625",
+        ink: "#1E2B29",
+        // Calm redesign palette
+        paper: "#F8F5EF",
+        line: {
+          DEFAULT: "#E7E1D6",
+          soft: "#EFEAE0",
+          field: "#DDD5C7",
+        },
+        muted: {
+          DEFAULT: "#56635F",
+          strong: "#3E4B48",
+          faint: "#8A938F",
+        },
+        brand: {
+          DEFAULT: "#176B68",
+          dark: "#0F4F4D",
+          tint: "#E3F0EE",
+          wash: "#EAF2EF",
+          ink: "#1E4D47",
+        },
+        well: "#F1ECE3",
+        retention: {
+          strong: "#1F7A6C",
+          fading: "#9FCFC3",
+          needs: "#E3AE3E",
+          stumble: "#C2410C",
+          empty: "#EFEAE0",
+        },
+        gold: {
+          bg: "#FBF3E2",
+          line: "#F0E0BC",
+          ink: "#7A5410",
+          deep: "#8A5F0F",
+        },
+        plum: {
+          bg: "#EEEAF6",
+          ink: "#5B4B8A",
+        },
+        danger: "#B3261E",
         slate: {
           DEFAULT: "#697370",
           light: "#9CA4A1",
