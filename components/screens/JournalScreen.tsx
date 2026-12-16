@@ -31,9 +31,9 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 function heatColor(n: number | null) {
   if (n === null) return 'bg-transparent';
-  if (n === 0) return 'bg-[#ECE6DA]';
-  if (n < 5) return 'bg-[#B9DCD3]';
-  if (n < 10) return 'bg-[#5FA89A]';
+  if (n === 0) return 'bg-[#E6E5EC]';
+  if (n < 5) return 'bg-[#C3CEEC]';
+  if (n < 10) return 'bg-[#6F86C6]';
   return 'bg-brand';
 }
 
@@ -199,7 +199,7 @@ export function JournalScreen({
                       {tags.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {tags.map(t => (
-                            <span key={t} className="px-2.5 py-1 rounded-full bg-[#FBEDE4] text-retention-stumble text-xs font-semibold">
+                            <span key={t} className="px-2.5 py-1 rounded-full bg-coral-bg text-retention-stumble text-xs font-semibold">
                               {tagLabel(t)}
                             </span>
                           ))}

@@ -163,7 +163,7 @@ export function Sheet({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(30,43,41,0.42)]">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(7,13,89,0.4)]">
       <button type="button" aria-label="Close" onClick={onClose} className="flex-1 cursor-default" />
       <div
         role="dialog"
@@ -172,7 +172,7 @@ export function Sheet({
         className="w-full max-w-lg mx-auto max-h-[92vh] overflow-y-auto bg-paper rounded-t-[28px] px-5 pt-2.5 pb-7 animate-sheet-up"
         style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}
       >
-        <div className="w-10 h-[5px] rounded-full bg-[#D8D0C2] mx-auto mb-2.5" />
+        <div className="w-10 h-[5px] rounded-full bg-[#CFCFDA] mx-auto mb-2.5" />
         {children}
       </div>
     </div>

@@ -71,9 +71,9 @@ export function PageSheet({
             </div>
           )}
           {page.isMemorized && page.stumbled && (
-            <div className="flex items-center gap-2.5 p-3 rounded-[14px] bg-[#FBE9E1]">
+            <div className="flex items-center gap-2.5 p-3 rounded-[14px] bg-coral-bg">
               <span className="w-2 h-2 rounded-full bg-retention-stumble shrink-0" />
-              <span className="flex-1 text-sm text-[#7A2E0E]">
+              <span className="flex-1 text-sm text-coral-ink">
                 You stumbled here last time, so it comes up first in your plan. It clears the next time you revise it
                 smoothly.
               </span>
@@ -122,7 +122,7 @@ export function ColorsSheet({ open, profile, onClose }: { open: boolean; profile
     { swatch: 'bg-retention-fading', label: 'Fading', desc: `Last revised ${half + 1} to ${warn} days ago` },
     { swatch: 'bg-retention-needs', label: 'Needs revision', desc: `Not revised for more than ${warn} days` },
     {
-      swatch: 'bg-white border-[1.5px] border-dashed border-[#BFB5A3]',
+      swatch: 'bg-white border-[1.5px] border-dashed border-[#B5B7C8]',
       label: 'Not memorized yet',
       desc: 'Tap a page to mark it'
     },
@@ -208,12 +208,12 @@ Daily revision: ${profile.default_daily_revision_pages || 5} pages a day`;
             <span className="font-arabic text-xl">رَبْط</span>
           </div>
           <div className="text-[34px] font-bold leading-none">{totalMemorized} pages</div>
-          <div className="text-sm text-[#E3F1EE]">memorized of {totalPages}</div>
+          <div className="text-sm text-[#DCE3F5]">memorized of {totalPages}</div>
           <div className="grid grid-cols-3 gap-2 pt-3 border-t border-white/25">
             {rows.map(r => (
               <div key={r.label}>
                 <div className="font-bold">{r.value}</div>
-                <div className="text-xs text-[#CFE6E1]">{r.label}</div>
+                <div className="text-xs text-[#C9D2EE]">{r.label}</div>
               </div>
             ))}
           </div>

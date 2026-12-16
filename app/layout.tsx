@@ -4,7 +4,7 @@ import { ServiceWorkerRegister } from '../components/ServiceWorkerRegister';
 import { PWAInstallPrompt } from '../components/PWAInstallPrompt';
 
 export const viewport: Viewport = {
-  themeColor: '#176B68',
+  themeColor: '#1F3C88',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

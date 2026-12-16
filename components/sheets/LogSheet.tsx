@@ -28,8 +28,8 @@ export interface LogDraft {
 
 export const TYPE_ICON: Record<SessionType, { icon: React.ReactNode; bg: string; fg: string }> = {
   revise: { icon: <Repeat className="w-5 h-5" />, bg: 'bg-brand-tint', fg: 'text-brand' },
-  memorize: { icon: <Sprout className="w-5 h-5" />, bg: 'bg-gold-bg', fg: 'text-gold-deep' },
-  recite: { icon: <Mic className="w-5 h-5" />, bg: 'bg-plum-bg', fg: 'text-plum-ink' }
+  memorize: { icon: <Sprout className="w-5 h-5" />, bg: 'bg-coral-bg', fg: 'text-coral-deep' },
+  recite: { icon: <Mic className="w-5 h-5" />, bg: 'bg-navy-bg', fg: 'text-navy-ink' }
 };
 
 interface LogSheetProps {
@@ -183,7 +183,7 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
                   key={q.label}
                   type="button"
                   onClick={() => upd({ pages: q.pages })}
-                  className="h-[38px] px-3.5 rounded-full border border-[#CFE3DE] bg-brand-wash text-brand-dark text-sm font-semibold"
+                  className="h-[38px] px-3.5 rounded-full border border-brand-line bg-brand-wash text-brand-dark text-sm font-semibold"
                 >
                   {q.label}
                 </button>
@@ -309,7 +309,7 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
                               className={clsx(
                                 'h-8 px-3 rounded-full border text-[13px] font-medium',
                                 on
-                                  ? 'border-retention-stumble bg-[#FBE9E1] text-[#7A2E0E]'
+                                  ? 'border-retention-stumble bg-coral-bg text-coral-ink'
                                   : 'border-line-field bg-white text-muted-strong'
                               )}
                             >

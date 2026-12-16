@@ -35,20 +35,20 @@ export const FRESHNESS_LOOK: Record<Freshness, { tile: string; swatch: string; l
     status: 'Strong'
   },
   fading: {
-    tile: 'bg-retention-fading text-[#12403B] border border-[#8CC2B5]',
+    tile: 'bg-retention-fading text-ink border border-[#93A6DB]',
     swatch: 'bg-retention-fading',
     label: 'fading',
     status: 'Fading, revise soon'
   },
   needs: {
-    tile: 'bg-retention-needs text-[#3D2A05] border border-[#D49E2E]',
+    tile: 'bg-retention-needs text-ink border border-[#E0573D]',
     swatch: 'bg-retention-needs',
     label: 'needs revision',
     status: 'Needs revision'
   },
   none: {
-    tile: 'bg-white text-[#6B7773] border-[1.5px] border-dashed border-[#CFC6B5]',
-    swatch: 'bg-white border-[1.5px] border-dashed border-[#BFB5A3]',
+    tile: 'bg-white text-muted-faint border-[1.5px] border-dashed border-[#C4C5D3]',
+    swatch: 'bg-white border-[1.5px] border-dashed border-[#B5B7C8]',
     label: 'not memorized',
     status: 'Not memorized yet'
   }

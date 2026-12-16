@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'A quiet, precise instrument for detecting forgetting and silent erosion in Qur’an memorization (Hifz).',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FFFFFF',
-    theme_color: '#176B68',
+    background_color: '#F6F5F5',
+    theme_color: '#1F3C88',
     orientation: 'portrait',
     scope: '/',
     icons: [

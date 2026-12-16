@@ -112,7 +112,7 @@ export function QuranScreen({
             <span
               className={clsx(
                 'w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0',
-                jr.mem === jr.tot ? 'bg-brand text-white' : jr.mem ? 'bg-brand-tint text-brand-dark' : 'bg-well text-[#6B7773]'
+                jr.mem === jr.tot ? 'bg-brand text-white' : jr.mem ? 'bg-brand-tint text-brand-dark' : 'bg-well text-muted-faint'
               )}
             >
               {jr.juzNumber}
@@ -223,7 +223,7 @@ export function JuzScreen({
           </span>
         ))}
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded border-[1.5px] border-dashed border-[#BFB5A3]" />
+          <span className="w-3 h-3 rounded border-[1.5px] border-dashed border-[#B5B7C8]" />
           Not yet
         </span>
         <span className="flex items-center gap-1.5">
@@ -280,7 +280,7 @@ export function JuzScreen({
             await globalStore.toggleMemorizedPages(range(bound.startPage, bound.endPage), true);
             onToast(`Juz ${bound.juzNumber} marked as memorized.`);
           }}
-          className="mt-2 h-12 rounded-[14px] border border-dashed border-[#BFB5A3] text-muted-strong font-semibold"
+          className="mt-2 h-12 rounded-[14px] border border-dashed border-[#B5B7C8] text-muted-strong font-semibold"
         >
           Mark the whole juz as memorized
         </button>
@@ -291,7 +291,7 @@ export function JuzScreen({
         <div className="fixed left-1/2 -translate-x-1/2 bottom-[90px] z-40 w-[calc(100%-24px)] max-w-[488px] rounded-[20px] bg-ink text-white py-3 pr-3 pl-[18px] flex items-center gap-3 shadow-modal">
           <span className="flex-1 flex flex-col min-w-0">
             <span className="font-bold">{pagesText(selection)}</span>
-            <span className="text-[13px] text-[#C9D3D0] truncate">{pagesSpanName(selection, profile)}</span>
+            <span className="text-[13px] text-[#B8C4E6] truncate">{pagesSpanName(selection, profile)}</span>
           </span>
           <button
             type="button"

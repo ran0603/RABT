@@ -6,8 +6,8 @@
 
 
 :root {
-  --background: #F8F5EF;
-  --foreground: #1E2B29;
+  --background: #F6F5F5;
+  --foreground: #070D59;
 }
 
 body {
@@ -33,12 +33,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E4E7E5;
+  background: #D3D3DD;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #697370;
+  background: #6B7090;
 }
 
 .pb-safe {
