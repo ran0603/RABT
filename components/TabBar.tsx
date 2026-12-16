@@ -44,7 +44,7 @@ export function TabBar({ tab, onTab, onLog }: { tab: Tab; onTab: (t: Tab) => voi
             type="button"
             onClick={onLog}
             aria-label="Log a session"
-            className="-mt-[18px] w-[54px] h-[54px] rounded-full bg-brand text-white flex items-center justify-center border-4 border-paper shadow-modal"
+            className="-mt-[18px] w-[54px] h-[54px] rounded-full bg-accent text-accent-ink flex items-center justify-center border-4 border-paper shadow-modal"
           >
             <Plus className="w-6 h-6" strokeWidth={2.6} />
           </button>

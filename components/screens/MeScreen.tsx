@@ -214,15 +214,15 @@ export function MeScreen({
       </div>
 
       {unverified && (
-        <div className="rounded-[18px] bg-gold-bg border border-gold-line p-4 flex gap-3">
-          <MailWarning className="w-5 h-5 text-gold-deep shrink-0 mt-0.5" />
+        <div className="rounded-[18px] bg-coral-bg border border-coral-line p-4 flex gap-3">
+          <MailWarning className="w-5 h-5 text-coral-deep shrink-0 mt-0.5" />
           <div className="flex-1 flex flex-col gap-2">
-            <div className="text-sm text-gold-ink">Confirm your email so your progress syncs to your other devices.</div>
+            <div className="text-sm text-coral-ink">Confirm your email so your progress syncs to your other devices.</div>
             <button
               type="button"
               onClick={resend}
               disabled={sending}
-              className="self-start h-9 px-3.5 rounded-[10px] bg-white border border-gold-line text-gold-deep text-sm font-semibold disabled:opacity-60"
+              className="self-start h-9 px-3.5 rounded-[10px] bg-white border border-coral-line text-coral-deep text-sm font-semibold disabled:opacity-60"
             >
               {sending ? 'Sending…' : 'Resend'}
             </button>
@@ -251,7 +251,7 @@ export function MeScreen({
             upLabel="More pages"
           />
         </SettingRow>
-        <SettingRow title="Needs revision after" sub="Pages turn gold after this long">
+        <SettingRow title="Needs revision after" sub="Pages turn coral after this long">
           <Stepper
             value={`${warn} d`}
             onDown={() => update({ stale_warning_days: Math.max(4, warn - 1) })}

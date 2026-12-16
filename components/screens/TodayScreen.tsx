@@ -52,8 +52,8 @@ export function TodayScreen({
 
   const streakRows = [
     { value: streakText(streaks.revise?.currentStreak ?? 0), label: 'Revision streak', color: 'text-brand' },
-    { value: streakText(streaks.memorize?.currentStreak ?? 0), label: 'New pages streak', color: 'text-gold-deep' },
-    { value: streakText(streaks.recite?.currentStreak ?? 0), label: 'Recitation streak', color: 'text-plum-ink' }
+    { value: streakText(streaks.memorize?.currentStreak ?? 0), label: 'New pages streak', color: 'text-coral-deep' },
+    { value: streakText(streaks.recite?.currentStreak ?? 0), label: 'Recitation streak', color: 'text-navy-ink' }
   ];
 
   return (
@@ -66,9 +66,9 @@ export function TodayScreen({
       {/* Today's revision */}
       {totalMemorized === 0 ? (
         <div className="rounded-3xl bg-brand text-white p-[22px] flex flex-col gap-3.5">
-          <span className="text-[13px] font-semibold tracking-[0.04em] uppercase text-[#CFE6E1]">Today&apos;s revision</span>
+          <span className="text-[13px] font-semibold tracking-[0.04em] uppercase text-[#C9D2EE]">Today&apos;s revision</span>
           <div className="text-[28px] font-bold leading-[1.15]">Nothing to revise yet</div>
-          <p className="m-0 text-sm text-[#E3F1EE]">Mark what you have memorized in My Quran and Rabt will plan your revision.</p>
+          <p className="m-0 text-sm text-[#DCE3F5]">Mark what you have memorized in My Quran and Rabt will plan your revision.</p>
           <button type="button" onClick={onGoQuran} className="h-[52px] rounded-2xl bg-white text-brand-dark text-base font-bold">
             Open My Quran
           </button>
@@ -88,16 +88,16 @@ export function TodayScreen({
       ) : (
         <div className="rounded-3xl bg-brand text-white p-[22px] flex flex-col gap-3.5">
           <div className="flex justify-between items-center">
-            <span className="text-[13px] font-semibold tracking-[0.04em] uppercase text-[#CFE6E1]">
+            <span className="text-[13px] font-semibold tracking-[0.04em] uppercase text-[#C9D2EE]">
               Today&apos;s revision
             </span>
-            <span className="text-[13px] text-[#CFE6E1]">About {plan.minutes} min</span>
+            <span className="text-[13px] text-[#C9D2EE]">About {plan.minutes} min</span>
           </div>
           <div>
             <div className="text-[28px] font-bold leading-[1.15]">{plan.title}</div>
-            <div className="text-[15px] text-[#E3F1EE] mt-1">{plan.range}</div>
+            <div className="text-[15px] text-[#DCE3F5] mt-1">{plan.range}</div>
           </div>
-          <p className="m-0 text-sm text-[#E3F1EE]">
+          <p className="m-0 text-sm text-[#DCE3F5]">
             {plan.reason}
             {revisedToday > 0 && ` You have already revised ${revisedToday} of ${target} today.`}
           </p>
@@ -125,7 +125,7 @@ export function TodayScreen({
               <span
                 className={clsx(
                   'w-[30px] h-[30px] rounded-full border-2 flex items-center justify-center text-white',
-                  d.done ? 'bg-brand border-brand' : d.isToday ? 'border-brand' : 'border-[#E2DBCD]',
+                  d.done ? 'bg-brand border-brand' : d.isToday ? 'border-brand' : 'border-line-field',
                   d.isFuture && 'opacity-60'
                 )}
                 aria-label={d.done ? 'Practised' : d.isFuture ? 'Coming up' : 'No practice'}
@@ -168,7 +168,7 @@ export function TodayScreen({
                   <span className="text-[13px] text-muted">{nd.sub}</span>
                 </span>
                 {nd.stumbles > 0 && (
-                  <span className="text-xs font-semibold text-[#A33A12] bg-[#FBE9E1] px-2 py-[3px] rounded-[10px] shrink-0">
+                  <span className="text-xs font-semibold text-coral-deep bg-coral-bg px-2 py-[3px] rounded-[10px] shrink-0">
                     {nd.stumbles} {nd.stumbles === 1 ? 'stumble' : 'stumbles'}
                   </span>
                 )}
@@ -181,16 +181,16 @@ export function TodayScreen({
 
       {/* Memorizing now */}
       {nextPage && (
-        <div className="rounded-[20px] bg-gold-bg border border-gold-line p-[18px] flex items-center gap-3.5">
+        <div className="rounded-[20px] bg-coral-bg border border-coral-line p-[18px] flex items-center gap-3.5">
           <div className="flex-1 min-w-0">
-            <div className="text-[13px] font-semibold text-gold-ink">Memorizing now</div>
+            <div className="text-[13px] font-semibold text-coral-ink">Memorizing now</div>
             <div className="text-[17px] font-bold mt-0.5">Next up: page {nextPage}</div>
             <div className="text-[13px] text-muted">{whereText(nextPage, profile)}</div>
           </div>
           <button
             type="button"
             onClick={onMemorize}
-            className="h-11 px-4 rounded-[14px] border border-[#E2CB95] bg-white text-[#6B4A0E] font-semibold shrink-0"
+            className="h-11 px-4 rounded-[14px] border border-coral-line bg-white text-coral-ink font-semibold shrink-0"
           >
             Log new pages
           </button>
