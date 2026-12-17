@@ -17,10 +17,6 @@ const config: Config = {
           forest: "#070D59",
           light: "#E4E9F6",
         },
-        apricot: {
-          muted: "#EE6F57",
-          light: "#FDEDE9",
-        },
         ink: "#070D59",
         // Colour scheme: #F6F5F5 ground, #EE6F57 accent, #1F3C88 primary, #070D59 deep
         paper: "#F6F5F5",
@@ -67,17 +63,9 @@ const config: Config = {
         danger: "#B3261E",
         slate: {
           DEFAULT: "#697370",
-          light: "#9CA4A1",
-          faint: "#F0F2F1",
-        },
-        sage: {
-          DEFAULT: "#6D9B7B",
-          light: "#EFF5F1",
-          dark: "#4A6E55",
         },
         amber: {
           warm: "#D9822B",
-          light: "#FDF2E7",
         }
       },
       fontFamily: {

@@ -6,7 +6,7 @@
  */
 import { PageRetentionState, Profile, SessionPage, SessionType, StudySession } from './types';
 import { getAdjustedSessionDate, generateDailyRevisionQueue } from './retention-engine';
-import { getJuzBounds, getSurahForPage, getJuzForPage, getSurahsForLayout, getTotalPages } from './quran-meta';
+import { getSurahForPage, getJuzForPage, getSurahsForLayout, getTotalPages } from './quran-meta';
 
 export type Freshness = 'strong' | 'fading' | 'needs' | 'none';
 
@@ -502,12 +502,4 @@ export const MISTAKE_TAGS: { id: string; label: string }[] = [
 
 export function tagLabel(id: string): string {
   return MISTAKE_TAGS.find(t => t.id === id)?.label ?? id;
-}
-
-export function juzOf(page: number, profile: Profile): number {
-  return getJuzForPage(page, profile.mushaf_layout);
-}
-
-export function juzBounds(profile: Profile) {
-  return getJuzBounds(profile.mushaf_layout);
 }
