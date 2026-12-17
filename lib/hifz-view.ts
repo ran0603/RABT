@@ -370,6 +370,44 @@ export function nextPageToMemorize(
   return null; // everything memorized
 }
 
+export type SurahMemoryStatus = 'memorized' | 'partial' | 'not_started';
+
+export interface SurahProgress {
+  number: number;
+  nameEnglish: string;
+  startPage: number;
+  endPage: number;
+  status: SurahMemoryStatus;
+  /** Pages of this surah already marked memorized, in order. */
+  memorizedPages: number[];
+  /** Pages of this surah not memorized yet, in order. */
+  remainingPages: number[];
+}
+
+/**
+ * How far each surah is memorized, read from the memorized pages.
+ * A page that holds the end of one surah and the start of the next counts for both,
+ * because memorization is tracked per page.
+ */
+export function surahProgress(memorizedPages: Set<number>, profile: Profile): SurahProgress[] {
+  return getSurahsForLayout(profile.mushaf_layout).map(s => {
+    const pages = range(s.startPage, s.endPage);
+    const done = pages.filter(p => memorizedPages.has(p));
+    const left = pages.filter(p => !memorizedPages.has(p));
+    const status: SurahMemoryStatus =
+      left.length === 0 ? 'memorized' : done.length === 0 ? 'not_started' : 'partial';
+    return {
+      number: s.number,
+      nameEnglish: s.nameEnglish,
+      startPage: s.startPage,
+      endPage: s.endPage,
+      status,
+      memorizedPages: done,
+      remainingPages: left
+    };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // This week
 // ---------------------------------------------------------------------------

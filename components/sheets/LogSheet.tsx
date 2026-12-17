@@ -3,18 +3,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { Mic, Repeat, Sprout } from 'lucide-react';
-import { Profile, SessionType } from '../../lib/types';
+import { MemorizedPage, Profile, SessionType } from '../../lib/types';
 import { globalStore } from '../../lib/store';
-import { getJuzBounds, getSurahsForLayout, getTotalPages } from '../../lib/quran-meta';
+import { getJuzBounds, getTotalPages } from '../../lib/quran-meta';
 import {
   MISTAKE_TAGS,
   SESSION_TYPE_COPY,
+  SurahProgress,
   TodayPlan,
   isContiguous,
   pagesSpanName,
   pagesText,
   range,
-  surahNameAt
+  surahNameAt,
+  surahProgress
 } from '../../lib/hifz-view';
 import { PrimaryButton, Sheet, SheetHeader, Stepper } from '../ui';
 
@@ -37,11 +39,13 @@ interface LogSheetProps {
   profile: Profile;
   plan: TodayPlan | null;
   nextPage: number | null;
+  /** Pages marked memorized, used to narrow the surah list to what fits the practice type. */
+  memorized: MemorizedPage[];
   onClose: () => void;
   onSaved: (message: string) => void;
 }
 
-export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: LogSheetProps) {
+export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, onSaved }: LogSheetProps) {
   const [d, setD] = useState<LogDraft | null>(draft);
   const [marks, setMarks] = useState<Record<number, boolean>>({});
   const [tags, setTags] = useState<Record<number, string[]>>({});
@@ -59,7 +63,10 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
   }, [draft]);
 
   const total = getTotalPages(profile.mushaf_layout);
-  const surahs = useMemo(() => getSurahsForLayout(profile.mushaf_layout), [profile.mushaf_layout]);
+  const progress = useMemo(
+    () => surahProgress(new Set(memorized.map(m => m.page_number)), profile),
+    [memorized, profile]
+  );
   const lastJuz = useMemo(() => {
     const b = getJuzBounds(profile.mushaf_layout);
     return b[b.length - 1];
@@ -86,6 +93,30 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
     2: { h: 'Which pages?', sub: typeCopy.label },
     3: { h: d.title || 'How did it go?', sub: `${span} · ${pagesText(sorted).toLowerCase()}` }
   };
+
+  // Revision lists surahs with memorized pages; new memorization lists surahs not finished yet.
+  const surahOptions: SurahProgress[] =
+    d.type === 'revise'
+      ? progress.filter(s => s.status !== 'not_started')
+      : d.type === 'memorize'
+        ? progress.filter(s => s.status !== 'memorized')
+        : progress;
+  const surahLabel = (s: SurahProgress) => {
+    const base = `${s.number}. ${s.nameEnglish}`;
+    if (s.status === 'partial') {
+      const all = s.memorizedPages.length + s.remainingPages.length;
+      if (d.type === 'revise') return `${base} (${s.memorizedPages.length} of ${all} pages memorized)`;
+      if (d.type === 'memorize') return `${base} (${s.remainingPages.length} of ${all} pages left)`;
+    }
+    return `${base} (p. ${s.startPage})`;
+  };
+  // Picking a surah selects only the pages that fit: memorized ones to revise, the rest to memorize.
+  const surahPages = (s: SurahProgress) =>
+    d.type === 'revise' ? s.memorizedPages : d.type === 'memorize' ? s.remainingPages : range(s.startPage, s.endPage);
+  const emptySurahNote =
+    d.type === 'revise'
+      ? 'Surahs show here once you have memorized some of their pages. You can still set the pages below.'
+      : "You've memorized every surah, Masha'Allah. You can still set the pages below.";
 
   const quick: { label: string; pages: number[] }[] = [];
   if (d.type === 'memorize') {
@@ -145,14 +176,15 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
               <button
                 key={t}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  if (t !== d.type) setSurahPick('');
                   setD({
                     ...d,
                     type: t,
                     step: 2,
                     pages: t === 'memorize' && !d.title && nextPage ? [nextPage] : d.pages
-                  })
-                }
+                  });
+                }}
                 className={clsx(
                   'text-left flex items-center gap-3.5 p-4 rounded-[18px] border-2 bg-white',
                   d.type === t && d.title ? 'border-brand' : 'border-line'
@@ -190,26 +222,33 @@ export function LogSheet({ draft, profile, plan, nextPage, onClose, onSaved }: L
               ))}
             </div>
           )}
-          <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-muted-strong">
-            Pick a surah
-            <select
-              value={surahPick}
-              onChange={e => {
-                const v = parseInt(e.target.value, 10);
-                setSurahPick(e.target.value);
-                const su = surahs.find(s => s.number === v);
-                if (su) setRange(su.startPage, su.endPage);
-              }}
-              className="h-12 rounded-[14px] border border-line-field bg-white text-[15px] font-normal text-ink px-3"
-            >
-              <option value="">Choose…</option>
-              {surahs.map(s => (
-                <option key={s.number} value={s.number}>
-                  {s.number}. {s.nameEnglish} (p. {s.startPage})
-                </option>
-              ))}
-            </select>
-          </label>
+          {surahOptions.length > 0 ? (
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-muted-strong">
+              Pick a surah
+              <select
+                value={surahPick}
+                onChange={e => {
+                  const v = parseInt(e.target.value, 10);
+                  setSurahPick(e.target.value);
+                  const su = surahOptions.find(s => s.number === v);
+                  const pages = su ? surahPages(su) : [];
+                  if (pages.length) upd({ pages });
+                }}
+                className="h-12 rounded-[14px] border border-line-field bg-white text-[15px] font-normal text-ink px-3"
+              >
+                <option value="">Choose…</option>
+                {surahOptions.map(s => (
+                  <option key={s.number} value={s.number}>
+                    {surahLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="m-0 px-4 py-3.5 rounded-2xl bg-white border border-line text-sm text-muted-strong">
+              {emptySurahNote}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-[18px] bg-white border border-line p-3 flex flex-col items-center gap-2">
               <span className="text-[13px] font-semibold text-muted">From page</span>
