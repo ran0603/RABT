@@ -178,6 +178,7 @@ export default function Home() {
         profile={profile}
         plan={plan}
         nextPage={nextPage}
+        memorized={data.memorized}
         onClose={() => setLogDraft(null)}
         onSaved={msg => {
           setLogDraft(null);
