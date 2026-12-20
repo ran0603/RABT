@@ -18,7 +18,7 @@ import {
   timeText
 } from '../../lib/hifz-view';
 import { TYPE_ICON } from '../sheets/LogSheet';
-import { Card, ScreenTitle } from '../ui';
+import { Card, ScreenTitle, Segmented, SubtleNumber } from '../ui';
 
 type Filter = 'all' | SessionType;
 
@@ -51,6 +51,20 @@ export function JournalScreen({
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  // List row exit: the deleted entry fades and lifts, then its slot folds, then it is removed.
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const removeEntry = (id: string) => {
+    setRemovingId(id);
+    // --rows-exit + --rows-collapse + a little slack
+    setTimeout(async () => {
+      await globalStore.deleteSession(id);
+      setOpenId(null);
+      setConfirmId(null);
+      setRemovingId(null);
+      onToast('Entry deleted.');
+    }, 390);
+  };
 
   const heat = useMemo(() => computeHeatmap(sessions, sessionPagesById, profile, 16), [sessions, sessionPagesById, profile]);
 
@@ -90,7 +104,7 @@ export function JournalScreen({
         <button
           type="button"
           onClick={onShare}
-          className="h-11 px-4 rounded-full border border-line bg-white text-brand font-semibold text-sm flex items-center gap-2"
+          className="t-press h-11 px-4 rounded-full border border-line bg-white text-brand font-semibold text-sm flex items-center gap-2"
         >
           <Share2 className="w-4 h-4" />
           Share
@@ -101,7 +115,7 @@ export function JournalScreen({
         <div className="flex justify-between items-baseline">
           <span className="font-bold">Last 16 weeks</span>
           <span className="text-[13px] text-muted">
-            {heat.activeDays} {heat.activeDays === 1 ? 'day' : 'days'} with practice
+            <SubtleNumber value={heat.activeDays} /> {heat.activeDays === 1 ? 'day' : 'days'} with practice
           </span>
         </div>
         <div className="flex gap-[5px] justify-between overflow-x-auto no-scrollbar" aria-hidden="true">
@@ -122,22 +136,15 @@ export function JournalScreen({
         </div>
       </Card>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {FILTERS.map(f => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            aria-pressed={filter === f.id}
-            className={clsx(
-              'h-9 px-4 rounded-full text-sm font-semibold shrink-0 border',
-              filter === f.id ? 'bg-ink text-white border-ink' : 'bg-white text-muted-strong border-line'
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+      <Segmented<Filter>
+        className="!rounded-full"
+        itemClassName="!rounded-full !h-9 !text-sm"
+        options={FILTERS.map(f => ({ value: f.id, label: f.label }))}
+        value={filter}
+        onChange={setFilter}
+        pillClassName="!rounded-full bg-ink"
+        activeTextClassName="text-white"
+      />
 
       <label className="relative block">
         <span className="sr-only">Search by page or note</span>
@@ -167,7 +174,9 @@ export function JournalScreen({
               const look = TYPE_ICON[s.type];
               const open = openId === s.id;
               return (
-                <div key={s.id} className={clsx(i > 0 && 'border-t border-line-soft')}>
+                <div key={s.id} className="t-row" data-state={removingId === s.id ? 'closed' : 'open'}>
+                  <div className="t-row-clip">
+                  <div className={clsx('t-row-inner t-acc', i > 0 && 'border-t border-line-soft')} data-open={open}>
                   <button
                     type="button"
                     onClick={() => {
@@ -194,8 +203,8 @@ export function JournalScreen({
                       </span>
                     </span>
                   </button>
-                  {open && (
-                    <div className="px-4 pb-4 pl-[68px] flex flex-col gap-2.5">
+                  <div className="t-acc-panel" inert={!open}>
+                    <div className="t-acc-panel-inner px-4 pb-4 pl-[68px] flex flex-col gap-2.5">
                       {tags.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {tags.map(t => (
@@ -211,13 +220,9 @@ export function JournalScreen({
                           <span className="font-semibold">Delete this entry?</span>
                           <button
                             type="button"
-                            className="h-9 px-3 rounded-[10px] bg-danger text-white font-semibold"
-                            onClick={async () => {
-                              await globalStore.deleteSession(s.id);
-                              setOpenId(null);
-                              setConfirmId(null);
-                              onToast('Entry deleted.');
-                            }}
+                            className="t-press h-9 px-3 rounded-[10px] bg-danger text-white font-semibold disabled:opacity-60"
+                            disabled={removingId !== null}
+                            onClick={() => removeEntry(s.id)}
                           >
                             Delete
                           </button>
@@ -235,7 +240,9 @@ export function JournalScreen({
                         </button>
                       )}
                     </div>
-                  )}
+                  </div>
+                  </div>
+                  </div>
                 </div>
               );
             })}

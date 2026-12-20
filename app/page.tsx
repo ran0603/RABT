@@ -39,6 +39,28 @@ export default function Home() {
   const [sheet, setSheet] = useState<'colors' | 'share' | 'restore' | 'wipe' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Page side-by-side: screens further right (or a juz inside My Quran) slide in from
+  // the right, earlier ones from the left. null until the first move, so the first
+  // screen doesn't slide on load.
+  const [dir, setDir] = useState<'forward' | 'back' | null>(null);
+  const route = useRef<{ tab: Tab; juz: number | null }>({ tab: 'today', juz: null });
+
+  const moveTo = useCallback((next: Tab, nextJuz: number | null, animate: boolean) => {
+    const rank = (t: Tab, j: number | null) => TABS.indexOf(t) * 2 + (j === null ? 0 : 1);
+    const before = rank(route.current.tab, route.current.juz);
+    const after = rank(next, nextJuz);
+    if (animate && before !== after) setDir(after > before ? 'forward' : 'back');
+    route.current = { tab: next, juz: nextJuz };
+    setTab(next);
+    setJuz(nextJuz);
+  }, []);
+
+  // iOS Safari only applies :active (the button press transition) while a touch listener exists.
+  useEffect(() => {
+    const noop = () => {};
+    document.addEventListener('touchstart', noop, { passive: true });
+    return () => document.removeEventListener('touchstart', noop);
+  }, []);
 
   // Auth check on mount, then pull this account's data from the server when it is configured.
   useEffect(() => {
@@ -49,25 +71,24 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    const h = readHash();
+    moveTo(h.tab, h.juz, false);
     const apply = () => {
-      const h = readHash();
-      setTab(h.tab);
-      setJuz(h.juz);
+      const next = readHash();
+      moveTo(next.tab, next.juz, true);
     };
-    apply();
     window.addEventListener('hashchange', apply);
     return () => window.removeEventListener('hashchange', apply);
-  }, []);
+  }, [moveTo]);
 
   const go = useCallback((next: Tab, nextJuz: number | null = null) => {
     const hash = next === 'today' ? '' : nextJuz ? `#${next}/${nextJuz}` : `#${next}`;
     if (window.location.hash !== hash) {
       window.history.pushState(null, '', hash || window.location.pathname);
     }
-    setTab(next);
-    setJuz(nextJuz);
+    moveTo(next, nextJuz, true);
     window.scrollTo({ top: 0 });
-  }, []);
+  }, [moveTo]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -125,6 +146,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-paper">
       <main className="w-full max-w-lg mx-auto pb-[110px]">
+        <div key={`${tab}-${juz ?? ''}`} className={dir ? 't-page' : undefined} data-dir={dir ?? undefined}>
         {tab === 'today' && (
           <TodayScreen
             data={data}
@@ -169,6 +191,7 @@ export default function Home() {
             onToast={showToast}
           />
         )}
+        </div>
       </main>
 
       <TabBar tab={tab} onTab={t => go(t)} onLog={() => openLog({ type: 'revise', step: 1, pages: [] })} />

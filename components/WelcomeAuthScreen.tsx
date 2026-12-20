@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { clsx } from 'clsx';
 import { supabase, isSupabaseConfigured, setLocalUser, generateValidUUID } from '../lib/supabase-client';
 import { globalStore } from '../lib/store';
 
@@ -20,6 +21,12 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({ onAuthenti
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Texts reveal: the welcome lines rise in once the screen has painted.
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setRevealed(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const switchMode = (next: 'login' | 'register') => {
     setMode(next);
@@ -95,29 +102,34 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({ onAuthenti
   return (
     <div className="min-h-screen bg-paper flex justify-center">
       <div className="w-full max-w-lg px-6 pt-20 pb-10 flex flex-col gap-7">
-        <div className="flex flex-col gap-3.5">
-          <span className="w-16 h-16 rounded-[20px] bg-brand text-white flex items-center justify-center">
+        <div className={clsx('t-stagger flex flex-col gap-3.5', revealed && 'is-shown')}>
+          <span className="t-stagger-line !flex w-16 h-16 rounded-[20px] bg-brand text-white flex items-center justify-center">
             <span className="font-arabic text-[26px] leading-none select-none">رَبْط</span>
           </span>
-          <h1 className="text-[32px] font-bold leading-tight tracking-tight text-ink">Keep your hifz firm</h1>
-          <p className="text-[17px] text-muted leading-relaxed">
+          <h1 className="t-stagger-line t-stagger-line--2 text-[32px] font-bold leading-tight tracking-tight text-ink">
+            Keep your hifz firm
+          </h1>
+          <p className="t-stagger-line t-stagger-line--3 text-[17px] text-muted leading-relaxed">
             A calm place to track what you have memorized and what needs revising today.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          {isRegister && (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-muted-strong">Your name</span>
-              <input
-                className={fieldClass}
-                value={fullName}
-                onChange={e => setFullName(e.target.value)}
-                autoComplete="name"
-                required
-              />
-            </label>
-          )}
+          {/* Accordion expand: the name field opens when creating an account. */}
+          <div className="t-acc-panel -mb-3.5" data-open={isRegister} inert={!isRegister}>
+            <div className="t-acc-panel-inner pb-3.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-muted-strong">Your name</span>
+                <input
+                  className={fieldClass}
+                  value={fullName}
+                  onChange={e => setFullName(e.target.value)}
+                  autoComplete="name"
+                  required={isRegister}
+                />
+              </label>
+            </div>
+          </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted-strong">Email</span>
             <input
@@ -143,7 +155,7 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({ onAuthenti
           </label>
 
           {errorMessage && (
-            <div role="alert" className="rounded-[14px] bg-[#FBEAE8] text-danger text-sm px-4 py-3">
+            <div role="alert" className="t-shake rounded-[14px] bg-[#FBEAE8] text-danger text-sm px-4 py-3">
               {errorMessage}
             </div>
           )}
@@ -156,7 +168,7 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({ onAuthenti
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 h-[54px] rounded-2xl bg-brand text-white font-bold text-[17px] disabled:opacity-60"
+            className="t-press mt-1 h-[54px] rounded-2xl bg-brand text-white font-bold text-[17px] disabled:opacity-60"
           >
             {loading ? 'One moment…' : isRegister ? 'Create account' : 'Sign in'}
           </button>
