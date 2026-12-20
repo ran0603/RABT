@@ -52,12 +52,3 @@ body {
 .no-scrollbar {
   scrollbar-width: none;
 }
-
-@keyframes rabt-sheet-up {
-  from { transform: translateY(24px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.animate-sheet-up {
-  animation: rabt-sheet-up 180ms ease-out;
-}

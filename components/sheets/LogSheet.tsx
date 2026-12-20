@@ -18,7 +18,7 @@ import {
   surahNameAt,
   surahProgress
 } from '../../lib/hifz-view';
-import { PrimaryButton, Sheet, SheetHeader, Stepper } from '../ui';
+import { PrimaryButton, Segmented, Sheet, SheetHeader, Stepper } from '../ui';
 
 export interface LogDraft {
   type: SessionType;
@@ -52,9 +52,13 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
   const [note, setNote] = useState('');
   const [surahPick, setSurahPick] = useState('');
   const [saving, setSaving] = useState(false);
+  // Page side-by-side: which way the last step change went. null = no move yet, so the
+  // first step comes in with the sheet and doesn't slide on its own.
+  const [stepDir, setStepDir] = useState<'forward' | 'back' | null>(null);
 
   useEffect(() => {
     setD(draft);
+    setStepDir(null);
     setMarks({});
     setTags({});
     setNote('');
@@ -77,7 +81,10 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
   const sorted = [...d.pages].sort((a, b) => a - b);
   const from = sorted[0] ?? 1;
   const to = sorted[sorted.length - 1] ?? from;
-  const upd = (patch: Partial<LogDraft>) => setD({ ...d, ...patch });
+  const upd = (patch: Partial<LogDraft>) => {
+    if (patch.step && patch.step !== d.step) setStepDir(patch.step > d.step ? 'forward' : 'back');
+    setD({ ...d, ...patch });
+  };
   const setRange = (a: number, b: number) => {
     const lo = Math.max(1, Math.min(total, a));
     const hi = Math.max(1, Math.min(total, b));
@@ -168,7 +175,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
       />
 
       {d.step === 1 && (
-        <div className="flex flex-col gap-2.5 mt-3.5">
+        <div key={1} className={clsx('flex flex-col gap-2.5 mt-3.5', stepDir && 't-page')} data-dir={stepDir ?? undefined}>
           {(['revise', 'memorize', 'recite'] as SessionType[]).map(t => {
             const c = SESSION_TYPE_COPY[t];
             const ic = TYPE_ICON[t];
@@ -178,6 +185,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                 type="button"
                 onClick={() => {
                   if (t !== d.type) setSurahPick('');
+                  setStepDir('forward');
                   setD({
                     ...d,
                     type: t,
@@ -186,7 +194,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                   });
                 }}
                 className={clsx(
-                  'text-left flex items-center gap-3.5 p-4 rounded-[18px] border-2 bg-white',
+                  't-press text-left flex items-center gap-3.5 p-4 rounded-[18px] border-2 bg-white',
                   d.type === t && d.title ? 'border-brand' : 'border-line'
                 )}
               >
@@ -207,7 +215,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
       )}
 
       {d.step === 2 && (
-        <div className="flex flex-col gap-4 mt-3.5">
+        <div key={2} className={clsx('flex flex-col gap-4 mt-3.5', stepDir && 't-page')} data-dir={stepDir ?? undefined}>
           {quick.length > 0 && (
             <div className="flex gap-2 flex-wrap">
               {quick.map(q => (
@@ -215,7 +223,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                   key={q.label}
                   type="button"
                   onClick={() => upd({ pages: q.pages })}
-                  className="h-[38px] px-3.5 rounded-full border border-brand-line bg-brand-wash text-brand-dark text-sm font-semibold"
+                  className="t-press h-[38px] px-3.5 rounded-full border border-brand-line bg-brand-wash text-brand-dark text-sm font-semibold"
                 >
                   {q.label}
                 </button>
@@ -283,7 +291,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
       )}
 
       {d.step === 3 && (
-        <div className="flex flex-col gap-3.5 mt-3.5">
+        <div key={3} className={clsx('flex flex-col gap-3.5 mt-3.5', stepDir && 't-page')} data-dir={stepDir ?? undefined}>
           <p className="m-0 text-sm text-muted-strong">
             {d.type === 'memorize'
               ? 'Mark any page that is still shaky. Everything else counts as memorized.'
@@ -303,33 +311,21 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                       <span className="font-semibold">Page {p}</span>
                       <span className="text-xs text-muted truncate">{surahNameAt(p, profile)}</span>
                     </span>
-                    <div className="grid grid-cols-2 gap-[3px] p-[3px] rounded-xl bg-well w-[176px] shrink-0">
-                      <button
-                        type="button"
-                        aria-pressed={!st}
-                        onClick={() => setMarks({ ...marks, [p]: false })}
-                        className={clsx(
-                          'h-9 rounded-[9px] text-[13px] font-semibold',
-                          !st ? 'bg-white text-brand-dark shadow-subtle' : 'text-muted'
-                        )}
-                      >
-                        Smooth
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={st}
-                        onClick={() => setMarks({ ...marks, [p]: true })}
-                        className={clsx(
-                          'h-9 rounded-[9px] text-[13px] font-semibold',
-                          st ? 'bg-retention-stumble text-white' : 'text-muted'
-                        )}
-                      >
-                        Stumbled
-                      </button>
-                    </div>
+                    <Segmented<'smooth' | 'stumbled'>
+                      className="w-[176px] shrink-0 !gap-[3px] !p-[3px]"
+                      itemClassName="!h-9"
+                      options={[
+                        { value: 'smooth', label: 'Smooth' },
+                        { value: 'stumbled', label: 'Stumbled' }
+                      ]}
+                      value={st ? 'stumbled' : 'smooth'}
+                      onChange={v => setMarks({ ...marks, [p]: v === 'stumbled' })}
+                      pillClassName={st ? 'bg-retention-stumble' : 'bg-white shadow-subtle'}
+                      activeTextClassName={st ? 'text-white' : 'text-brand-dark'}
+                    />
                   </div>
-                  {st && (
-                    <div className="flex flex-col gap-1.5">
+                  <div className="t-acc-panel -mt-2.5" data-open={st} inert={!st}>
+                    <div className="t-acc-panel-inner flex flex-col gap-1.5 pt-2.5">
                       <span className="text-xs text-muted">What happened? (optional)</span>
                       <div className="flex flex-wrap gap-1.5">
                         {MISTAKE_TAGS.map(tg => {
@@ -346,7 +342,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                                 })
                               }
                               className={clsx(
-                                'h-8 px-3 rounded-full border text-[13px] font-medium',
+                                't-press h-8 px-3 rounded-full border text-[13px] font-medium',
                                 on
                                   ? 'border-retention-stumble bg-coral-bg text-coral-ink'
                                   : 'border-line-field bg-white text-muted-strong'
@@ -358,7 +354,7 @@ export function LogSheet({ draft, profile, plan, nextPage, memorized, onClose, o
                         })}
                       </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

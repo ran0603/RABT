@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { ChevronLeft, HelpCircle } from 'lucide-react';
 import { RabtData } from '../../lib/use-rabt';
 import { getJuzBounds, getSurahForPage, getTotalPages } from '../../lib/quran-meta';
 import { FRESHNESS_LOOK, Freshness, freshnessOf, pagesSpanName, pagesText, range } from '../../lib/hifz-view';
 import { globalStore } from '../../lib/store';
-import { Card, ScreenTitle } from '../ui';
+import { Card, ScreenTitle, SubtleNumber } from '../ui';
 
 function pct(a: number, b: number) {
   return b ? `${((a / b) * 100).toFixed(2)}%` : '0%';
@@ -16,9 +16,9 @@ function pct(a: number, b: number) {
 function Bar({ strong, fading, needs, total, className }: { strong: number; fading: number; needs: number; total: number; className: string }) {
   return (
     <span className={clsx('flex overflow-hidden bg-retention-empty', className)}>
-      <span className="bg-retention-strong" style={{ width: pct(strong, total) }} />
-      <span className="bg-retention-fading" style={{ width: pct(fading, total) }} />
-      <span className="bg-retention-needs" style={{ width: pct(needs, total) }} />
+      <span className="t-progress-seg bg-retention-strong" style={{ width: pct(strong, total) }} />
+      <span className="t-progress-seg bg-retention-fading" style={{ width: pct(fading, total) }} />
+      <span className="t-progress-seg bg-retention-needs" style={{ width: pct(needs, total) }} />
     </span>
   );
 }
@@ -72,7 +72,7 @@ export function QuranScreen({
           type="button"
           onClick={onOpenColors}
           aria-label="What the colours mean"
-          className="w-11 h-11 rounded-full border border-line bg-white text-brand flex items-center justify-center"
+          className="t-press t-press--icon w-11 h-11 rounded-full border border-line bg-white text-brand flex items-center justify-center"
         >
           <HelpCircle className="w-5 h-5" />
         </button>
@@ -80,7 +80,7 @@ export function QuranScreen({
 
       <Card className="rounded-3xl p-5 flex flex-col gap-3.5">
         <div className="flex items-baseline gap-2">
-          <span className="text-[40px] font-bold leading-none">{mem}</span>
+          <SubtleNumber value={mem} className="text-[40px] font-bold leading-none" />
           <span className="text-muted">of {totalPages} pages memorized</span>
         </div>
         <Bar strong={totals.strong} fading={totals.fading} needs={totals.needs} total={totalPages} className="h-3 rounded-md" />
@@ -95,7 +95,9 @@ export function QuranScreen({
                 <span className={clsx('w-2.5 h-2.5 rounded-[3px]', x.sw)} />
                 {x.label}
               </div>
-              <div className="font-bold text-[17px]">{x.n}</div>
+              <div className="font-bold text-[17px]">
+                <SubtleNumber value={x.n} />
+              </div>
             </div>
           ))}
         </div>
@@ -176,6 +178,12 @@ export function JuzScreen({
   const tot = bound.endPage - bound.startPage + 1;
   const selection = lo !== null && hi !== null ? range(lo, hi) : [];
 
+  // The selection bar keeps its last pages while it slides away.
+  const lastSelection = useRef<number[]>(selection);
+  if (selection.length > 0) lastSelection.current = selection;
+  const barOpen = selectMode && selection.length > 0;
+  const shownSelection = barOpen ? selection : lastSelection.current;
+
   const exitSelect = () => {
     setSelectMode(false);
     setSelA(null);
@@ -199,14 +207,15 @@ export function JuzScreen({
           type="button"
           onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
           className={clsx(
-            'h-10 px-3.5 rounded-full border text-sm font-semibold shrink-0',
+            't-press h-10 px-3.5 rounded-full border text-sm font-semibold shrink-0',
             selectMode ? 'bg-ink text-white border-ink' : 'bg-white text-brand border-line'
           )}
         >
           {selectMode ? 'Done' : 'Select pages'}
         </button>
       </div>
-      {selectMode && (
+      <div className="t-acc-panel -mt-4" data-open={selectMode} inert={!selectMode}>
+        <div className="t-acc-panel-inner pt-4">
         <div className="px-3.5 py-3 rounded-[14px] bg-brand-wash text-brand-ink text-sm">
           {selA === null
             ? 'Tap the first page.'
@@ -214,7 +223,8 @@ export function JuzScreen({
               ? 'Now tap the last page, or log just this one.'
               : 'Tap a page to start a new selection.'}
         </div>
-      )}
+        </div>
+      </div>
       <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs text-muted">
         {(['strong', 'fading', 'needs'] as Freshness[]).map(f => (
           <span key={f} className="flex items-center gap-1.5">
@@ -257,7 +267,7 @@ export function JuzScreen({
                     } else setSelB(p);
                   }}
                   className={clsx(
-                    'relative h-[54px] rounded-[14px] font-semibold text-[15px]',
+                    't-press relative h-[54px] rounded-[14px] font-semibold text-[15px]',
                     FRESHNESS_LOOK[f].tile,
                     inSel && 'ring-2 ring-ink ring-offset-[3px] ring-offset-paper'
                   )}
@@ -280,18 +290,28 @@ export function JuzScreen({
             await globalStore.toggleMemorizedPages(range(bound.startPage, bound.endPage), true);
             onToast(`Juz ${bound.juzNumber} marked as memorized.`);
           }}
-          className="mt-2 h-12 rounded-[14px] border border-dashed border-[#B5B7C8] text-muted-strong font-semibold"
+          className="t-press mt-2 h-12 rounded-[14px] border border-dashed border-[#B5B7C8] text-muted-strong font-semibold"
         >
           Mark the whole juz as memorized
         </button>
       )}
       {selection.length > 0 && <div className="h-[90px]" />}
 
-      {selectMode && selection.length > 0 && (
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-[90px] z-40 w-[calc(100%-24px)] max-w-[488px] rounded-[20px] bg-ink text-white py-3 pr-3 pl-[18px] flex items-center gap-3 shadow-modal">
+      {/* Toast open / close: the selection bar rises in when pages are picked. */}
+      <div className="fixed left-1/2 -translate-x-1/2 bottom-[90px] z-40 w-[calc(100%-24px)] max-w-[488px] pointer-events-none">
+        <div
+          inert={!barOpen}
+          aria-hidden={!barOpen}
+          className={clsx(
+            't-toast rounded-[20px] bg-ink text-white py-3 pr-3 pl-[18px] flex items-center gap-3 shadow-modal',
+            barOpen && 'is-open'
+          )}
+        >
           <span className="flex-1 flex flex-col min-w-0">
-            <span className="font-bold">{pagesText(selection)}</span>
-            <span className="text-[13px] text-[#B8C4E6] truncate">{pagesSpanName(selection, profile)}</span>
+            <span className="font-bold">{shownSelection.length ? pagesText(shownSelection) : ''}</span>
+            <span className="text-[13px] text-[#B8C4E6] truncate">
+              {shownSelection.length ? pagesSpanName(shownSelection, profile) : ''}
+            </span>
           </span>
           <button
             type="button"
@@ -299,12 +319,12 @@ export function JuzScreen({
               onLogSelection(selection);
               exitSelect();
             }}
-            className="h-11 px-[18px] rounded-[14px] bg-white text-brand-dark font-bold shrink-0"
+            className="t-press h-11 px-[18px] rounded-[14px] bg-white text-brand-dark font-bold shrink-0"
           >
             Log these
           </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

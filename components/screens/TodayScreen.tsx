@@ -2,17 +2,16 @@
 
 import React, { useMemo } from 'react';
 import { clsx } from 'clsx';
-import { Check, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { RabtData } from '../../lib/use-rabt';
 import {
   TodayPlan,
   computeNeedsALook,
   computeWeek,
   longDate,
-  streakText,
   whereText
 } from '../../lib/hifz-view';
-import { Card } from '../ui';
+import { Card, DrawnCheck, SubtleNumber, SuccessCheck } from '../ui';
 
 interface TodayScreenProps {
   data: RabtData;
@@ -51,9 +50,9 @@ export function TodayScreen({
   const firstName = name.split(' ')[0] || name;
 
   const streakRows = [
-    { value: streakText(streaks.revise?.currentStreak ?? 0), label: 'Revision streak', color: 'text-brand' },
-    { value: streakText(streaks.memorize?.currentStreak ?? 0), label: 'New pages streak', color: 'text-coral-deep' },
-    { value: streakText(streaks.recite?.currentStreak ?? 0), label: 'Recitation streak', color: 'text-navy-ink' }
+    { n: streaks.revise?.currentStreak ?? 0, label: 'Revision streak', color: 'text-brand' },
+    { n: streaks.memorize?.currentStreak ?? 0, label: 'New pages streak', color: 'text-coral-deep' },
+    { n: streaks.recite?.currentStreak ?? 0, label: 'Recitation streak', color: 'text-navy-ink' }
   ];
 
   return (
@@ -69,19 +68,19 @@ export function TodayScreen({
           <span className="text-[13px] font-semibold tracking-[0.04em] uppercase text-[#C9D2EE]">Today&apos;s revision</span>
           <div className="text-[28px] font-bold leading-[1.15]">Nothing to revise yet</div>
           <p className="m-0 text-sm text-[#DCE3F5]">Mark what you have memorized in My Quran and Rabt will plan your revision.</p>
-          <button type="button" onClick={onGoQuran} className="h-[52px] rounded-2xl bg-white text-brand-dark text-base font-bold">
+          <button type="button" onClick={onGoQuran} className="t-press h-[52px] rounded-2xl bg-white text-brand-dark text-base font-bold">
             Open My Quran
           </button>
         </div>
       ) : done || !plan ? (
         <Card className="rounded-3xl p-[22px] flex gap-3.5 items-center">
           <div className="w-12 h-12 rounded-full bg-brand-tint text-brand flex items-center justify-center shrink-0">
-            <Check className="w-6 h-6" strokeWidth={2.4} />
+            <SuccessCheck className="w-6 h-6" />
           </div>
           <div className="flex-1">
             <div className="font-bold text-[17px]">Today&apos;s revision is done</div>
             <div className="text-sm text-muted">
-              Masha&apos;Allah. {revisedToday} {revisedToday === 1 ? 'page' : 'pages'} revised today.
+              Masha&apos;Allah. <SubtleNumber value={revisedToday} /> {revisedToday === 1 ? 'page' : 'pages'} revised today.
             </div>
           </div>
         </Card>
@@ -101,12 +100,12 @@ export function TodayScreen({
             {plan.reason}
             {revisedToday > 0 && ` You have already revised ${revisedToday} of ${target} today.`}
           </p>
-          <button type="button" onClick={onStartPlan} className="h-[52px] rounded-2xl bg-white text-brand-dark text-base font-bold">
+          <button type="button" onClick={onStartPlan} className="t-press h-[52px] rounded-2xl bg-white text-brand-dark text-base font-bold">
             Start revising
           </button>
         </div>
       )}
-      <button type="button" onClick={onLogBlank} className="self-center -mt-1.5 h-11 text-brand text-[15px] font-semibold">
+      <button type="button" onClick={onLogBlank} className="t-press self-center -mt-1.5 h-11 text-brand text-[15px] font-semibold">
         Log something else
       </button>
 
@@ -115,7 +114,7 @@ export function TodayScreen({
         <div className="flex justify-between items-baseline">
           <span className="font-bold text-base">This week</span>
           <span className="text-[13px] text-muted">
-            {week.revisedPages} {week.revisedPages === 1 ? 'page' : 'pages'} revised
+            <SubtleNumber value={week.revisedPages} /> {week.revisedPages === 1 ? 'page' : 'pages'} revised
           </span>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
@@ -123,14 +122,16 @@ export function TodayScreen({
             <div key={i} className="flex flex-col items-center gap-1.5">
               <span className={clsx('text-xs font-semibold', d.isToday ? 'text-brand' : 'text-muted')}>{d.label}</span>
               <span
+                role="img"
+                data-checked={d.done ? 'true' : 'false'}
                 className={clsx(
-                  'w-[30px] h-[30px] rounded-full border-2 flex items-center justify-center text-white',
+                  't-check w-[30px] h-[30px] rounded-full border-2 flex items-center justify-center text-white',
                   d.done ? 'bg-brand border-brand' : d.isToday ? 'border-brand' : 'border-line-field',
                   d.isFuture && 'opacity-60'
                 )}
                 aria-label={d.done ? 'Practised' : d.isFuture ? 'Coming up' : 'No practice'}
               >
-                {d.done && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+                <DrawnCheck className={clsx('w-3 h-3', !d.done && 'invisible')} />
               </span>
             </div>
           ))}
@@ -138,7 +139,9 @@ export function TodayScreen({
         <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line-soft">
           {streakRows.map(s => (
             <div key={s.label}>
-              <div className={clsx('text-lg font-bold', s.color)}>{s.value}</div>
+              <div className={clsx('text-lg font-bold', s.color)}>
+                {s.n === 0 ? 'None yet' : <SubtleNumber value={s.n} suffix={s.n === 1 ? ' day' : ' days'} />}
+              </div>
               <div className="text-xs text-muted">{s.label}</div>
             </div>
           ))}
@@ -190,7 +193,7 @@ export function TodayScreen({
           <button
             type="button"
             onClick={onMemorize}
-            className="h-11 px-4 rounded-[14px] border border-coral-line bg-white text-coral-ink font-semibold shrink-0"
+            className="t-press h-11 px-4 rounded-[14px] border border-coral-line bg-white text-coral-ink font-semibold shrink-0"
           >
             Log new pages
           </button>

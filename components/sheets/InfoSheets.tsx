@@ -33,7 +33,8 @@ export function PageSheet({
   onLogRevision: (page: number) => void;
   onToast: (msg: string) => void;
 }) {
-  if (!page) return null;
+  // Rendered closed (not unmounted) so the sheet can slide away with its last content.
+  if (!page) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
   const f = freshnessOf(page, profile);
   const look = FRESHNESS_LOOK[f];
   const n = page.pageNumber;
@@ -153,7 +154,7 @@ export function ColorsSheet({ open, profile, onClose }: { open: boolean; profile
           Rabt only counts your revisions and the days since the last one. There is no hidden scoring. You can change the
           number of days in Me.
         </p>
-        <button type="button" onClick={onClose} className="h-[50px] rounded-2xl bg-brand text-white font-semibold">
+        <button type="button" onClick={onClose} className="t-press h-[50px] rounded-2xl bg-brand text-white font-semibold">
           Got it
         </button>
       </div>
@@ -344,7 +345,7 @@ export function WipeSheet({ open, onClose, onDone }: { open: boolean; onClose: (
             setBusy(false);
             onDone('All your pages and journal entries were deleted.');
           }}
-          className="h-[54px] rounded-2xl bg-danger text-white text-base font-semibold disabled:opacity-60"
+          className="t-press h-[54px] rounded-2xl bg-danger text-white text-base font-semibold disabled:opacity-60"
         >
           {busy ? 'Deleting…' : 'Delete everything'}
         </button>

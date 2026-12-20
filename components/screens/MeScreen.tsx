@@ -222,7 +222,7 @@ export function MeScreen({
               type="button"
               onClick={resend}
               disabled={sending}
-              className="self-start h-9 px-3.5 rounded-[10px] bg-white border border-coral-line text-coral-deep text-sm font-semibold disabled:opacity-60"
+              className="t-press self-start h-9 px-3.5 rounded-[10px] bg-white border border-coral-line text-coral-deep text-sm font-semibold disabled:opacity-60"
             >
               {sending ? 'Sending…' : 'Resend'}
             </button>
@@ -253,7 +253,8 @@ export function MeScreen({
         </SettingRow>
         <SettingRow title="Needs revision after" sub="Pages turn coral after this long">
           <Stepper
-            value={`${warn} d`}
+            value={warn}
+            suffix=" d"
             onDown={() => update({ stale_warning_days: Math.max(4, warn - 1) })}
             onUp={() => {
               const next = Math.min(60, warn + 1);
@@ -265,7 +266,8 @@ export function MeScreen({
         </SettingRow>
         <SettingRow title="Urgent after" sub="Shown first in Could use a look">
           <Stepper
-            value={`${crit} d`}
+            value={crit}
+            suffix=" d"
             onDown={() => update({ stale_critical_days: Math.max(warn + 1, crit - 1) })}
             onUp={() => update({ stale_critical_days: Math.min(90, crit + 1) })}
             downLabel="Fewer days"
@@ -337,7 +339,7 @@ export function MeScreen({
       <button
         type="button"
         onClick={onSignOut}
-        className={clsx('h-[52px] rounded-2xl border border-line bg-white font-semibold flex items-center justify-center gap-2')}
+        className={clsx('t-press h-[52px] rounded-2xl border border-line bg-white font-semibold flex items-center justify-center gap-2')}
       >
         <LogOut className="w-4 h-4" />
         Sign out

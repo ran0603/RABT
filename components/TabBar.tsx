@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useSlidingPill } from './ui';
 import { clsx } from 'clsx';
 import { BookOpen, NotebookText, Plus, Sun, User } from 'lucide-react';
 
@@ -16,6 +17,9 @@ const RIGHT: { id: Tab; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function TabBar({ tab, onTab, onLog }: { tab: Tab; onTab: (t: Tab) => void; onLog: () => void }) {
+  // Tabs sliding: a soft pill moves behind the active tab's icon.
+  const { barRef, pillRef } = useSlidingPill(tab);
+
   const item = (t: { id: Tab; label: string; icon: React.ReactNode }) => {
     const on = tab === t.id;
     return (
@@ -24,9 +28,17 @@ export function TabBar({ tab, onTab, onLog }: { tab: Tab; onTab: (t: Tab) => voi
         type="button"
         onClick={() => onTab(t.id)}
         aria-current={on ? 'page' : undefined}
-        className={clsx('flex-1 h-full flex flex-col items-center justify-center gap-1', on ? 'text-brand' : 'text-muted-faint')}
+        className={clsx(
+          't-press flex-1 h-full flex flex-col items-center justify-center gap-1',
+          on ? 'text-brand' : 'text-muted-faint'
+        )}
       >
-        {t.icon}
+        <span
+          data-active={on ? 'true' : undefined}
+          className="t-tab w-14 h-8 rounded-full flex items-center justify-center"
+        >
+          {t.icon}
+        </span>
         <span className="text-[11px] font-semibold">{t.label}</span>
       </button>
     );
@@ -37,14 +49,15 @@ export function TabBar({ tab, onTab, onLog }: { tab: Tab; onTab: (t: Tab) => voi
       aria-label="Main"
       className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-lg bg-white border-t border-line pb-safe"
     >
-      <div className="h-[78px] flex items-stretch px-2">
+      <div ref={barRef} className="t-tabs h-[78px] flex items-stretch px-2">
+        <span ref={pillRef} aria-hidden="true" className="t-tabs-pill rounded-full bg-brand-tint" />
         {LEFT.map(item)}
         <div className="flex-1 flex justify-center">
           <button
             type="button"
             onClick={onLog}
             aria-label="Log a session"
-            className="-mt-[18px] w-[54px] h-[54px] rounded-full bg-accent text-accent-ink flex items-center justify-center border-4 border-paper shadow-modal"
+            className="t-press t-press--icon -mt-[18px] w-[54px] h-[54px] rounded-full bg-accent text-accent-ink flex items-center justify-center border-4 border-paper shadow-modal"
           >
             <Plus className="w-6 h-6" strokeWidth={2.6} />
           </button>
